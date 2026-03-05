@@ -40,3 +40,15 @@
 .read-the-docs {
   color: #888;
 }
+/* This targets the generated image specifically */
+.generated-image-result {
+    width: auto !important;      /* Removes any squashing */
+    height: auto !important;     /* Removes any stretching */
+    max-width: 100% !important;  /* Fits within your screen width */
+    max-height: 600px !important; /* Set this to match your 'Upload' preview height */
+    object-fit: contain !important; 
+    display: block;
+    margin: 0 auto;              /* Centers the image */
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
