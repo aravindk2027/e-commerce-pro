@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const bcrypt = require('bcryptjs'); // Added for security
 require('dotenv').config();
-
 // Initialize Stripe carefully
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder');
 
@@ -17,6 +16,14 @@ const aiRoutes = require('./routes/aiRoutes');
 
 const app = express();
 
+// Clean up any other "app.use(cors...)" lines and replace with this:
+app.use(cors({
+  origin: "*", // This tells the browser: "It's okay to talk to line 335"
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
+app.use(express.json()); // Essential for line 335 to send data to the backend
 // 3. MIDDLEWARE
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
@@ -81,7 +88,7 @@ app.post('/api/payment/create-intent', async (req, res) => {
     const { amount } = req.body;
     const paymentIntent = await stripe.paymentIntents.create({
       amount: Math.round(amount * 100), // Convert to cents
-      currency: 'usd',
+      currency: 'inr',
       automatic_payment_methods: { enabled: true },
     });
     res.json({ clientSecret: paymentIntent.client_secret });
@@ -92,14 +99,16 @@ app.post('/api/payment/create-intent', async (req, res) => {
 });
 
 // --- ORDER ROUTES ---
+// In your backend server.js
 app.post('/api/orders', async (req, res) => {
-  try {
-    const order = new Order(req.body);
-    await order.save();
-    res.status(200).json({ success: true, order });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+    try {
+        console.log("Order Data Received:", req.body); // This will show you what line 335 sent
+        // ... your logic ...
+        res.status(201).json({ success: true });
+    } catch (error) {
+        console.error("BACKEND CRASH ERROR:", error.message); // This prints to your terminal
+        res.status(500).json({ error: error.message }); // This prints to your browser
+    }
 });
 
 // --- PRODUCT ROUTES ---
@@ -118,4 +127,27 @@ app.use('/api/ai', aiRoutes);
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`⚡ Server running on port ${PORT}`);
+});
+// 1. Route for Admin to see ALL orders
+app.get('/api/orders/all', async (req, res) => {
+    try {
+        // Replace 'Order' with your actual Database model name
+        const orders = await Order.find({}); 
+        res.status(200).json(orders);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Failed to fetch all orders" });
+    }
+});
+
+// 2. Route for specific User orders
+app.get('/api/orders/user/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userOrders = await Order.find({ userId: id });
+        res.status(200).json(userOrders);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Failed to fetch user orders" });
+    }
 });
