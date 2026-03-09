@@ -30,7 +30,9 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // 4. DATABASE CONNECTION
-mongoose.connect(process.env.MONGO_URI || 'mongodb+srv://admin:admin12345@shared.xcw10eh.mongodb.net/vibe-store')
+const mongoURI = process.env.MONGO_URI; 
+
+mongoose.connect(mongoURI)
   .then(() => console.log("🚀 Connected to MongoDB Successfully"))
   .catch(err => console.error("❌ MongoDB Connection Error:", err));
 
